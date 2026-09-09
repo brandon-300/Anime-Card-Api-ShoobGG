@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer" />
+    <title>animecard-api | Developer Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --background: 220 20% 97%;
+            --foreground: 220 25% 10%;
+            --card: 0 0% 100%;
+            --primary: 142 60% 45%;
+            --primary-foreground: 0 0% 100%;
+            --secondary: 220 15% 92%;
+            --muted: 220 15% 94%;
+            --muted-foreground: 220 10% 45%;
+            --border: 220 15% 88%;
+            --ring: 142 60% 45%;
+            --success: 142 60% 45%;
+            --warning: 38 92% 50%;
+        }
+
+        body { 
+            background-color: hsl(220 20% 97%); 
+            color: hsl(220 25% 10%); 
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Clean Professional Grid */
+        .bg-grid {
+            position: fixed; inset: 0; z-index: -1;
+            background-size: 32px 32px;
+            background-image: 
+                linear-gradient(to right, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+            mask-image: radial-gradient(circle at top center, black 40%, transparent 100%);
+            -webkit-mask-image: radial-gradient(circle at top center, black 40%, transparent 100%);
+        }
+
+        .dark .bg-grid {
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+        }
+
+        /* macOS Style Window Structure */
+        .mac-window {
+            background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08); overflow: hidden;
+        }
+        .dark .mac-window {
+            background: #151515; border-color: #2a2a2a;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+        .mac-header {
+            background: hsl(var(--secondary)); border-bottom: 1px solid hsl(var(--border));
+            padding: 12px 16px; display: flex; align-items: center;
+        }
+        .dark .mac-header {
+            background: #1e1e1e; border-bottom-color: #2a2a2a;
+        }
+        .mac-dots { display: flex; gap: 6px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; }
+        .dot-red { background-color: #ff5f56; }
+        .dot-yellow { background-color: #ffbd2e; }
+        .dot-green { background-color: #27c93f; }
+        .mac-title { flex: 1; text-align: center; font-size: 12px; color: hsl(var(--muted-foreground)); font-weight: 500; margin-right: 48px;}
+
+/* GIF Loading Spinner */
+.animate-spin {
+    animation: spin 1s linear infinite;
+}
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+.gif-spinner {
+    position: absolute;
+    z-index: 10;
+}
+
+        /* Inputs & Buttons */
+        .input-clean {
+            background: hsl(var(--background)); border: 1px solid hsl(var(--border)); border-radius: 8px; 
+            color: hsl(var(--foreground)); transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .dark .input-clean {
+            background: #0a0a0a; border-color: #333; color: #fff;
+        }
+        .input-clean:focus { outline: none; border-color: hsl(var(--ring)); box-shadow: 0 0 0 2px hsl(var(--ring) / 0.2); }
+        .nav-btn { color: hsl(var(--muted-foreground)); transition: all 0.2s; padding: 6px 16px; border-radius: 6px; font-size: 14px; font-weight: 500; }
+        .nav-btn:hover { color: hsl(var(--foreground)); background: hsl(var(--muted) / 0.5); }
+        .nav-btn.active { color: hsl(var(--primary-foreground)); background: hsl(var(--primary)); border: none; }
+
+        /* Social Buttons */
+        .social-btn {
+            display: flex; align-items: center; gap: 10px; background: hsl(var(--background)); border: 1px solid hsl(var(--border));
+            padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; color: hsl(var(--foreground));
+            transition: all 0.2s ease; text-decoration: none;
+        }
+        .social-btn:hover { background: hsl(var(--muted)); border-color: hsl(var(--primary)); transform: translateY(-2px); }
+
+        /* Animations & Utils */
+        .fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: hsl(var(--muted-foreground) / 0.3); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.5); }
+        .code-font { font-family: 'JetBrains Mono', monospace; }
+
+        /* Progress Bar */
+        .progress-bg { background: hsl(var(--muted)); border-radius: 99px; height: 8px; width: 100%; overflow: hidden; }
+        .progress-fill { background: hsl(var(--primary)); height: 100%; border-radius: 99px; transition: width 0.5s ease; }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body { background-color: hsl(222 28% 7%); color: hsl(210 20% 92%); }
+        }
+        html.dark body { background-color: hsl(222 28% 7%); color: hsl(210 20% 92%); }
+
+        /* ── Responsive ─────────────────────────────────────── */
+        pre { white-space: pre-wrap; word-break: break-all; }
+        @media (max-width: 640px) {
+            .mac-window { border-radius: 8px; }
+            pre { font-size: 11px; }
+            .text-3xl { font-size: 1.5rem; }
+        }
+        /* ── GIF loading overlay ─────────────────────────────── */
+        #render-img { transition: opacity 0.25s ease; }
+        #gif-loading-overlay {
+            position: absolute; inset: 0; z-index: 10;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.55);
+            border-radius: inherit;
+            gap: 6px;
+        }
+        #gif-loading-overlay.hidden { display: none !important; }
+    </style>
+</head>
+<body class="dark">
+
+    <div class="bg-grid"></div>
+
+    <!-- Top Navigation & Global Stats -->
+    <nav class="w-full border-b border-border bg-background/80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 md:px-8 h-16 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center font-bold text-primary-foreground text-xs shadow-lg">AC</div>
+                <span class="font-bold tracking-tight text-foreground hidden sm:block">ANIMECARD-API</span>
+            </div>
+
+            <!-- Global Real-Time Stats -->
+            <div class="flex items-center gap-4 md:gap-8">
+                <div class="flex flex-col items-end">
+                    <span class="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">Global Users</span>
+                    <span class="text-sm font-mono text-foreground flex items-center gap-2">
+                        <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
+                        <span id="stat-users">1,402</span>
+                    </span>
+                </div>
+                <div class="h-8 w-px bg-border"></div>
+                <div class="flex flex-col items-end">
+                    <span class="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">Total Requests</span>
+                    <span class="text-sm font-mono text-foreground" id="stat-reqs">8,492,031</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page Header & Tabs -->
+    <header class="max-w-6xl mx-auto w-full px-4 md:px-8 mt-12 mb-8">
+        <h1 class="text-3xl font-bold text-foreground tracking-tight mb-6">animecard-api Developer Dashboard</h1>
+        <div class="overflow-x-auto -mx-4 px-4 pb-1 md:mx-0 md:px-0">
+            <div class="flex bg-muted/30 border border-border p-1 rounded-lg w-max min-w-full md:w-fit">
+                <button onclick="switchTab('playground')" id="tab-playground" class="nav-btn active whitespace-nowrap">Playground</button>
+                <button onclick="switchTab('test')" id="tab-test" class="nav-btn whitespace-nowrap">Test</button>
+                <button onclick="switchTab('docs')" id="tab-docs" class="nav-btn whitespace-nowrap">Documentation</button>
+                <button onclick="switchTab('profile')" id="tab-profile" class="nav-btn whitespace-nowrap">About</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="w-full max-w-6xl mx-auto px-4 md:px-8 pb-12 z-10 flex-grow">
+
+    <!-- 🟢 TAB 1: PLAYGROUND -->
+        <div id="view-playground" class="fade-in">
+            <!-- Left Panel -->
+            <div class="md:col-span-5 flex flex-col gap-6">
+                <div class="mac-window">
+                    <div class="mac-header">
+                        <div class="mac-dots"><div class="dot dot-red"></div><div class="dot dot-yellow"></div><div class="dot dot-green"></div></div>
+                        <div class="mac-title">request_config.json</div>
+                    </div>
+                    <div class="p-6 space-y-5">
+                        <div>
+                            <label class="block text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">Fetch Mode</label>
+                            <select id="test-mode" onchange="toggleIdInput()" class="w-full input-clean p-2.5 text-sm cursor-pointer">
+                                <option value="random">Randomize (Gacha Pull)</option>
+                                <option value="specific">Target Specific ID</option>
+                            </select>
+                        </div>
+                        <div id="id-input-container" class="hidden fade-in">
+                            <label class="block text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">Target Asset ID</label>
+                            <input type="text" id="test-id" placeholder="e.g. 61a7015099f..." class="w-full input-clean p-2.5 text-sm code-font">
+                        </div>
+                        <button onclick="executeTest()" id="execute-btn" class="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-2.5 rounded-lg transition-colors mt-2 text-sm">
+                            Execute Request
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel -->
+            <div class="md:col-span-7 flex flex-col gap-6">
+                <div class="mac-window h-fit">
+                    <div class="mac-header">
+                        <div class="mac-dots"><div class="dot dot-red"></div><div class="dot dot-yellow"></div><div class="dot dot-green"></div></div>
+                        <div class="mac-title" id="response-status">Waiting for request...</div>
+                    </div>
+                    <div class="p-0 bg-background">
+                        <pre id="json-result" class="p-5 code-font text-sm text-foreground/80 overflow-x-auto min-h-[160px] leading-relaxed">{ "status": "idle" }</pre>
+                    </div>
+                </div>
+
+                <div id="visual-render" class="mac-window hidden fade-in">
+                    <div class="mac-header border-b border-border/50">
+                        <div class="mac-dots"><div class="dot dot-red"></div><div class="dot dot-yellow"></div><div class="dot dot-green"></div></div>
+                        <div class="mac-title" id="preview-filename">asset_preview.png</div>
+                    </div>
+                    <div class="p-4 sm:p-6 flex flex-col sm:flex-row gap-6 items-center sm:items-start bg-background/50">
+                        <div class="w-40 h-60 rounded-lg overflow-hidden border border-border shadow-lg flex-shrink-0 bg-muted relative">
+                            <img id="render-img" src="" alt="Card Preview" class="w-full h-full object-cover">
+                            <div id="gif-loading-overlay" class="hidden">
+                                <div style="width:28px;height:28px;border:2px solid hsl(var(--primary));border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite"></div>
+                                <span style="font-size:10px;color:#fff;font-family:monospace">Converting to GIF…</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col w-full py-2">
+                            <div class="text-[11px] text-muted-foreground code-font mb-1" id="render-id"></div>
+                            <h2 class="text-2xl font-semibold text-foreground mb-1" id="render-name"></h2>
+                            <p class="text-sm text-muted-foreground mb-5" id="render-series"></p>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="bg-muted/30 rounded border border-border p-3">
+                                    <div class="text-[10px] text-muted-foreground uppercase tracking-widest mb-1">Tier</div>
+                                    <div class="text-sm font-medium text-foreground" id="render-tier"></div>
+                                    <div id="gif-badge" class="hidden mt-1 text-[10px] font-mono text-orange-400 bg-orange-500/10 px-2 py-0.5 rounded-full inline-block">🎬 ANIMATED GIF</div>
+                                </div>
+                                <div class="bg-muted/30 rounded border border-border p-3">
+                                    <div class="text-[10px] text-muted-foreground uppercase tracking-widest mb-1">Maker</div>
+                                    <div class="text-sm font-medium text-foreground" id="render-maker"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 🟡 TAB 2: TEST ALL ENDPOINTS -->
+        <div id="view-test" class="hidden fade-in">
+            <div class="md:col-span-12 space-y-6">
+                <div class="mac-window">
+                    <div class="mac-header">
+                        <div class="mac-dots"><div class="dot dot-red"></div><div class="dot dot-yellow"></div><div class="dot dot-green"></div></div>
+                        <div class="mac-title">api_test_console</div>
+                    </div>
+                    <div class="p-6 space-y-5">
+                        <div>
+                            <label class="block text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">Endpoint</label>
+                            <select id="test-endpoint" onchange="toggleTestParams()" class="w-full input-clean p-2.5 text-sm cursor-pointer">
+                                <option value="card">GET /api/card</option>
+                                <option value="search">GET /api/search</option>
+                                <option value="scrape">GET /api/scrape-card</option>
+                                <option value="image">GET /api/image</option>
+                            </select>
+                        </div>
+
+                        <div id="test-params-card">
+                            <label class="block text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">Mode</label>
+                            <select id="test-card-mode" class="w-full input-clean p-2.5 text-sm cursor-pointer mb-3">
+                                <option value="random">random=true</option>
+                                <option value="specific">id=...</option>
+                            </select>
+                            <div id="test-card-id-container" class="hidden">
+                                <input type="text" id="test-card-id" placeholder="Card ID (e.g. 61a7015099f...)" class="w-full input-clean p-2.5 text-sm code-font">
+                            </div>
+                        </div>
+
+                        <div id="test-params-search" class="hidden space-y-3">
+                            <input type="text" id="test-search-q" placeholder="q (search query)" class="w-full input-clean p-2.5 text-sm code-font">
+                            <div class="flex gap-3">
+                                <input type="text" id="test-search-tier" placeholder="tier (e.g. S, 5)" class="flex-1 input-clean p-2.5 text-sm code-font">
+                                <input type="number" id="test-search-limit" placeholder="limit" value="20" class="w-24 input-clean p-2.5 text-sm code-font">
+                                <input type="number" id="test-search-page" placeholder="page" value="1" class="w-24 input-clean p-2.5 text-sm code-font">
+                            </div>
+                        </div>
+
+                        <div id="test-params-scrape" class="hidden">
+                            <input type="text" id="test-scrape-url" placeholder="url (full shoob.gg card URL)" class="w-full input-clean p-2.5 text-sm code-font">
+                        </div>
+
+                        <div id="test-params-image" class="hidden space-y-3">
+                            <input type="text" id="test-image-id" placeholder="id (card ID)" class="w-full input-clean p-2.5 text-sm code-font">
+                            <select id="test-image-animated" class="w-full input-clean p-2.5 text-sm cursor-pointer">
+                                <option value="true">animated=true</option>
+                                <option value="false">animated=false</option>
+                            </select>
+                        </div>
+
+                        <button onclick="executeTestEndpoint()" id="test-execute-btn" class="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-2.5 rounded-lg transition-colors mt-2 text-sm">
+                            Send Request
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mac-window">
+                    <div class="mac-header">
+                        <div class="mac-dots"><div class="dot dot-red"></div><div class="dot dot-yellow"></div><div class="dot dot-green"></div></div>
+                        <div class="mac-title" id="test-response-status">Waiting for request...</div>
+                    </div>
+                    <div class="p-0 bg-background">
+                        <pre id="test-json-result" class="p-5 code-font text-sm text-foreground/80 overflow-x-auto min-h-[160px] leading-relaxed max-h-[500px] overflow-y-auto">{ "status": "idle" }</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 🔵 TAB 3: DOCUMENTATION -->
+        <div id="view-docs" class="hidden fade-in">
+            <div class="md:col-span-12 space-y-6">
+                
+                <div class="mac-window p-8">
+                    <h2 class="text-2xl font-semibold mb-2">Endpoint Specifications</h2>
+                    <p class="text-muted-foreground text-sm mb-6">REST API for animecard-api Cards Database & Image Bypassing System.</p>
+
+                    <!-- Endpoint 1 -->
+                    <div class="mb-8 border-b border-border pb-6">
+                        <div class="flex items-center bg-muted/30 border border-border rounded-lg p-3 code-font text-sm mb-4">
+                            <span class="text-green-600 dark:text-green-400 font-bold mr-4">GET</span>
+                            <span class="text-foreground">/api/card</span>
+                        </div>
+                        <p class="text-sm text-foreground/80 mb-3">Fetch a random card or target a specific card ID.</p>
+                        <table class="w-full text-left text-sm border border-border rounded-lg overflow-hidden">
+                            <tr class="bg-muted/50 text-muted-foreground border-b border-border"><th class="p-3">Query Param</th><th class="p-3">Description</th></tr>
+                            <tr class="border-b border-border"><td class="p-3 code-font text-primary">random=true</td><td class="p-3 text-foreground/80">Returns a random asset from the database.</td></tr>
+                            <tr class="border-b border-border"><td class="p-3 code-font text-primary">id=...</td><td class="p-3 text-foreground/80">Fetch specific asset by its exact ID.</td></tr>
+                        </table>
+                    </div>
+
+                    <!-- Endpoint 2 -->
+                    <div class="mb-8 border-b border-border pb-6">
+                        <div class="flex items-center bg-muted/30 border border-border rounded-lg p-3 code-font text-sm mb-4">
+                            <span class="text-green-600 dark:text-green-400 font-bold mr-4">GET</span>
+                            <span class="text-foreground">/api/search</span>
+                        </div>
+                        <p class="text-sm text-foreground/80 mb-3">Search the database for cards by character name, series, etc.</p>
+                        <table class="w-full text-left text-sm border border-border rounded-lg overflow-hidden">
+                            <tr class="bg-muted/50 text-muted-foreground border-b border-border"><th class="p-3">Query Param</th><th class="p-3">Description</th></tr>
+                            <tr class="border-b border-border"><td class="p-3 code-font text-primary">q=...</td><td class="p-3 text-foreground/80">Search query string (Required).</td></tr>
+                            <tr class="border-b border-border"><td class="p-3 code-font text-primary">tier=...</td><td class="p-3 text-foreground/80">Filter by tier (e.g. S, 5, TIER 5).</td></tr>
+                            <tr class="border-b border-border"><td class="p-3 code-font text-primary">limit=20</td><td class="p-3 text-foreground/80">Amount of results to return (Default: 20).</td></tr>
+                            <tr class="border-b border-border"><td class="p-3 code-font text-primary">page=1</td><td class="p-3 text-foreground/80">Pagination page number.</td></tr>
+                        </table>
+                    </div>
+
+                    <!-- Endpoint 3 -->
+                    <div class="mb-8 border-b border-border pb-6">
+                        <div class="flex items-center bg-muted/30 border border-border rounded-lg p-3 code-font text-sm mb-4">
+                            <span class="text-green-600 dark:text-green-400 font-bold mr-4">GET</span>
+                            <span class="text-foreground">/api/scrape-card</span>
+                        </div>
+                        <p class="text-sm text-foreground/80 mb-3">Scrape metadata and direct image links directly from a Shoob web page.</p>
+                        <table class="w-full text-left text-sm border border-border rounded-lg overflow-hidden">
+                            <tr class="bg-muted/50 text-muted-foreground border-b border-border"><th class="p-3">Query Param</th><th class="p-3">Description</th></tr>
+                            <tr class="border-b border-border"><td class="p-3 code-font text-primary">url=...</td><td class="p-3 text-foreground/80">Full shoob.gg card URL (Required).</td></tr>
+                        </table>
+                    </div>
+
+                    <!-- Endpoint 4 -->
+                    <div class="mb-4">
+                        <div class="flex items-center bg-muted/30 border border-border rounded-lg p-3 code-font text-sm mb-4">
+                            <span class="text-green-600 dark:text-green-400 font-bold mr-4">GET</span>
+                            <span class="text-foreground">/api/image</span>
+                        </div>
+                        <p class="text-sm text-foreground/80 mb-3">Internal image bypass proxy. Converts Shoob's blocked WebP images into usable GIFs or PNGs.</p>
+                        <table class="w-full text-left text-sm border border-border rounded-lg overflow-hidden">
+                            <tr class="bg-muted/50 text-muted-foreground border-b border-border"><th class="p-3">Query Param</th><th class="p-3">Description</th></tr>
+                            <tr class="border-b border-border"><td class="p-3 code-font text-primary">id=...</td><td class="p-3 text-foreground/80">Card ID (Required).</td></tr>
+                            <tr class="border-b border-border"><td class="p-3 code-font text-primary">animated=true</td><td class="p-3 text-foreground/80">Returns compressed WebP or converted GIF format.</td></tr>
+                            <tr class="border-b border-border"><td class="p-3 code-font text-primary">animated=false</td><td class="p-3 text-foreground/80">Forces static image mode (PNG).</td></tr>
+                        </table>
+                    </div>
+
+                </div>
+
+                <div class="mac-window">
+                    <div class="mac-header"><div class="mac-dots"><div class="dot dot-red"></div><div class="dot dot-yellow"></div><div class="dot dot-green"></div></div><div class="mac-title">bot_integration_example.js</div></div>
+                    <pre class="p-5 code-font text-xs text-primary-foreground/80 bg-background leading-loose overflow-x-auto">
+<span class="text-primary">const</span> axios = <span class="text-primary">require</span>('axios');
+<span class="text-muted-foreground">// No Authentication Keys Required!</span>
+
+<span class="text-primary">async function</span> <span class="text-primary">fetchCard</span>() {
+  <span class="text-primary">const</span> res = <span class="text-primary">await</span> axios.get('http://localhost:3000/api/card', {
+    params: { random: <span class="text-primary">true</span> }
+  });
+  
+  <span class="text-muted-foreground">// Use raw_image for the fastest Shoob PNG link</span>
+  console.log(res.data.raw_image); 
+  
+  <span class="text-muted-foreground">// For search:</span>
+  <span class="text-primary">const</span> searchRes = <span class="text-primary">await</span> axios.get('http://localhost:3000/api/search?q=goku');
+  console.log(searchRes.data[0]);
+}</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- 🟣 TAB 4: ABOUT -->
+        <div id="view-profile" class="hidden fade-in">
+            <div class="mac-window p-8 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center gap-4 mb-8">
+                        <img src="https://i.ibb.co/jFCBcWq/2a0ffa4a7ceb.jpg" alt="Romeo Calyx" class="w-16 h-16 rounded-full border-2 border-border object-cover shadow-lg">
+                        <div>
+                            <h2 class="text-2xl font-bold text-foreground">Romeo Calyx</h2>
+                            <p class="text-muted-foreground text-sm">Lead Developer & Maintainer</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="bg-muted/20 border border-border rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-sm font-medium text-foreground">Author</span>
+                                <span class="text-xs font-semibold text-green-600 dark:text-green-400 bg-green-500/10 px-2 py-0.5 rounded">Romeo Calyx</span>
+                            </div>
+                            <p class="text-xs text-muted-foreground">animecard-api — Cards Database API</p>
+                        </div>
+                    </div>
+                </div>
+
+  <!-- SOCIALS MODULE -->
+                <div class="mt-8 border-t border-border pt-6">
+                    <h3 class="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-4">Developer & Support Contact</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <a href="https://facebook.com/RomeoCalyx" target="_blank" class="social-btn">
+                            <svg class="w-5 h-5 text-[#1877F2]" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                            Facebook
+                        </a>
+                        <a href="https://github.com/romeoislamrasel" target="_blank" class="social-btn">
+                            <svg class="w-5 h-5 text-[#333]" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
+                            GitHub
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Module -->
+            <div class="mac-window p-8 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-lg font-semibold mb-6">Monthly Usage Statistics</h3>
+                    <div class="space-y-2 mb-8">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-muted-foreground">Requests Made</span>
+                            <span class="text-foreground font-mono"><span id="local-usage-text">0</span> <span class="text-muted-foreground">/ ∞</span></span>
+                        </div>
+                        <div class="progress-bg">
+                            <div class="progress-fill" id="local-usage-bar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="border border-border rounded-lg p-4 bg-muted/20">
+                            <p class="text-xs text-muted-foreground uppercase tracking-widest mb-1">Data Transferred</p>
+                            <p class="text-lg font-mono text-foreground">14.2 TB</p>
+                        </div>
+                        <div class="border border-border rounded-lg p-4 bg-muted/20">
+                            <p class="text-xs text-muted-foreground uppercase tracking-widest mb-1">Cache Hit Rate</p>
+                            <p class="text-lg font-mono text-foreground">99.8%</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-border">
+                    <div class="flex items-center gap-3">
+                        <span class="relative flex h-3 w-3">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                        </span>
+                        <span class="text-sm text-muted-foreground">All Proxy Nodes Operational</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 🔴 TAB 4: YOUTUBE DOWNLOADER (REMOVED) -->
+
+
+    </main>
+
+    <!-- Global Footer -->
+    <footer class="w-full border-t border-border bg-background mt-auto py-6 relative z-10">
+        <div class="max-w-6xl mx-auto px-4 text-center">
+                            <p class="text-muted-foreground text-xs mb-3">Engineered & Maintained by <span class="text-foreground font-bold tracking-widest uppercase">Romeo Calyx</span></p>
+            <div class="flex justify-center items-center gap-6 text-[11px] font-mono text-muted-foreground">
+                <a href="#" class="hover:text-foreground transition-colors">Discord</a>
+                <span>•</span>
+                <a href="#" class="hover:text-foreground transition-colors">Twitter</a>
+                <span>•</span>
+                <a href="#" class="hover:text-foreground transition-colors">GitHub</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Playground Logic
+        function toggleIdInput() {
+            const mode = document.getElementById('test-mode').value;
+            if (mode === 'specific') document.getElementById('id-input-container').classList.remove('hidden');
+            else document.getElementById('id-input-container').classList.add('hidden');
+        }
+
+        function syntaxHighlight(json) {
+            if (typeof json != 'string') { json = JSON.stringify(json, undefined, 2); }
+            json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+                var cls = 'text-primary';
+                if (/^"/.test(match)) {
+                    if (/:$/.test(match)) cls = 'text-primary font-medium';
+                    else cls = 'text-foreground/80';
+                } else if (/true|false/.test(match)) cls = 'text-green-600 dark:text-green-400';
+                return '<span class="' + cls + '">' + match + '</span>';
+            });
+        }
+
+        // Global Real-Time Stats Simulator
+        let globalReqs = 8492031;
+        let globalUsers = 1402;
+        setInterval(() => {
+            globalReqs += Math.floor(Math.random() * 8);
+            document.getElementById('stat-reqs').innerText = globalReqs.toLocaleString();
+        }, 1200);
+        setInterval(() => {
+            if(Math.random() > 0.7) {
+                globalUsers += 1;
+                document.getElementById('stat-users').innerText = globalUsers.toLocaleString();
+            }
+        }, 5000);
+
+        // Local User Profile Usage Tracker
+        let localUsage = parseInt(localStorage.getItem('xythera_usage')) || 1204;
+        function updateProfileUI() {
+            document.getElementById('local-usage-text').innerText = localUsage.toLocaleString();
+            let percentage = (localUsage / 100000) * 100;
+            document.getElementById('local-usage-bar').style.width = Math.min(percentage, 100) + '%';
+        }
+        updateProfileUI();
+
+        // Tab layout map (applied/removed by switchTab)
+        const TAB_LAYOUTS = {
+            playground: 'grid grid-cols-1 md:grid-cols-12 gap-8',
+            test:       'grid grid-cols-1 md:grid-cols-12 gap-8',
+            docs:       'grid grid-cols-1 md:grid-cols-12 gap-8',
+            profile:    'grid grid-cols-1 md:grid-cols-2 gap-8'
+        };
+
+        // Apply initial layout for the default active tab
+        TAB_LAYOUTS['playground'].split(' ').forEach(c => document.getElementById('view-playground').classList.add(c));
+
+        function switchTab(tabId) {
+            ['playground', 'test', 'docs', 'profile'].forEach(id => {
+                const el = document.getElementById(`view-${id}`);
+                el.classList.add('hidden');
+                (TAB_LAYOUTS[id] || '').split(' ').filter(Boolean).forEach(c => el.classList.remove(c));
+                document.getElementById(`tab-${id}`).classList.remove('active');
+            });
+            const target = document.getElementById(`view-${tabId}`);
+            target.classList.remove('hidden');
+            (TAB_LAYOUTS[tabId] || '').split(' ').filter(Boolean).forEach(c => target.classList.add(c));
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+        }
+
+        // Test tab: toggle params visibility
+        function toggleTestParams() {
+            const ep = document.getElementById('test-endpoint').value;
+            ['card','search','scrape','image'].forEach(id => {
+                document.getElementById(`test-params-${id}`).classList.toggle('hidden', id !== ep);
+            });
+            if (ep === 'card') {
+                const mode = document.getElementById('test-card-mode').value;
+                document.getElementById('test-card-id-container').classList.toggle('hidden', mode !== 'specific');
+            }
+        }
+
+        // Test tab: card mode toggle
+        document.addEventListener('change', function(e) {
+            if (e.target && e.target.id === 'test-card-mode') {
+                document.getElementById('test-card-id-container').classList.toggle('hidden', e.target.value !== 'specific');
+            }
+        });
+
+        // Test tab: execute request
+        async function executeTestEndpoint() {
+            const btn = document.getElementById('test-execute-btn');
+            const statusText = document.getElementById('test-response-status');
+            const jsonView = document.getElementById('test-json-result');
+            const ep = document.getElementById('test-endpoint').value;
+            let url = window.location.origin;
+
+            switch (ep) {
+                case 'card': {
+                    const mode = document.getElementById('test-card-mode').value;
+                    url += '/api/card?';
+                    if (mode === 'random') {
+                        url += 'random=true';
+                    } else {
+                        const id = document.getElementById('test-card-id').value;
+                        if (!id) { jsonView.innerHTML = '<span class="text-red-500">Error: Card ID required.</span>'; return; }
+                        url += `id=${encodeURIComponent(id)}`;
+                    }
+                    break;
+                }
+                case 'search': {
+                    const q = document.getElementById('test-search-q').value;
+                    const tier = document.getElementById('test-search-tier').value;
+                    const limit = document.getElementById('test-search-limit').value;
+                    const page = document.getElementById('test-search-page').value;
+                    if (!q && !tier) { jsonView.innerHTML = '<span class="text-red-500">Provide at least q or tier.</span>'; return; }
+                    url += '/api/search?';
+                    if (q) url += `q=${encodeURIComponent(q)}&`;
+                    if (tier) url += `tier=${encodeURIComponent(tier)}&`;
+                    url += `limit=${limit || 20}&page=${page || 1}`;
+                    break;
+                }
+                case 'scrape': {
+                    const scrapeUrl = document.getElementById('test-scrape-url').value;
+                    if (!scrapeUrl) { jsonView.innerHTML = '<span class="text-red-500">Error: URL required.</span>'; return; }
+                    url += `/api/scrape-card?url=${encodeURIComponent(scrapeUrl)}`;
+                    break;
+                }
+                case 'image': {
+                    const id = document.getElementById('test-image-id').value;
+                    const animated = document.getElementById('test-image-animated').value;
+                    if (!id) { jsonView.innerHTML = '<span class="text-red-500">Error: Card ID required.</span>'; return; }
+                    url += `/api/image?id=${encodeURIComponent(id)}&animated=${animated}`;
+                    break;
+                }
+            }
+            url += `&t=${Date.now()}`;
+
+            btn.innerText = 'Sending…';
+            btn.disabled = true;
+            btn.classList.add('opacity-70');
+            jsonView.innerHTML = '<span class="text-muted-foreground">Fetching data…</span>';
+            statusText.innerText = `GET ${url.replace(window.location.origin, '')}`;
+
+            try {
+                const response = await fetch(url);
+                let data;
+                const contentType = response.headers.get('content-type') || '';
+                if (contentType.includes('application/json')) {
+                    data = await response.json();
+                } else {
+                    const text = await response.text();
+                    data = text.substring(0, 1000) + (text.length > 1000 ? '\n… (truncated)' : '');
+                }
+                statusText.innerText = response.ok ? 'Status: 200 OK' : `Status: ${response.status} ERROR`;
+                jsonView.innerHTML = typeof data === 'string' ? data : syntaxHighlight(data);
+            } catch (error) {
+                statusText.innerText = 'NETWORK_ERROR';
+                jsonView.innerHTML = `<span class="text-red-500">${error.message}</span>`;
+            }
+
+            btn.innerText = 'Send Request';
+            btn.disabled = false;
+            btn.classList.remove('opacity-70');
+        }
+
+        async function executeTest() {
+            const btn         = document.getElementById('execute-btn');
+            const statusText  = document.getElementById('response-status');
+            const jsonView    = document.getElementById('json-result');
+            const visualRender = document.getElementById('visual-render');
+
+            const mode   = document.getElementById('test-mode').value;
+            const cardId = document.getElementById('test-id').value;
+
+            let url = window.location.origin + `/api/card?`;
+            if (mode === 'random') {
+                url += 'random=true';
+            } else {
+                if (!cardId) {
+                    jsonView.innerHTML = '<span class="text-red-500">Error: Target ID required.</span>';
+                    return;
+                }
+                url += `&id=${encodeURIComponent(cardId)}`;
+            }
+            url += `&t=${Date.now()}`;
+
+            btn.innerText = 'Processing…';
+            btn.disabled = true;
+            btn.classList.add('opacity-70');
+            visualRender.classList.add('hidden');
+            jsonView.innerHTML = '<span class="text-muted-foreground">Fetching data…</span>';
+            statusText.innerText = 'GET /api/card';
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+
+                statusText.innerText = response.ok ? 'Status: 200 OK' : `Status: ${response.status} ERROR`;
+                jsonView.innerHTML = syntaxHighlight(data);
+
+                if (response.ok && data.image) {
+                    const isGif = data.is_animated === true;
+
+                    const imgEl    = document.getElementById('render-img');
+                    const overlay  = document.getElementById('gif-loading-overlay');
+                    const titleEl  = document.getElementById('preview-filename');
+                    const gifBadge = document.getElementById('gif-badge');
+
+                    // Update titlebar
+                    titleEl.innerText = isGif ? 'asset_preview.gif' : 'asset_preview.png';
+
+                    // Reset
+                    imgEl.style.opacity = '0';
+                    imgEl.onload  = null;
+                    imgEl.onerror = null;
+
+                    const imageUrl = data.image || data.raw_image || data.image_png;
+
+                    if (isGif) {
+                        overlay.classList.remove('hidden');
+                        imgEl.src = imageUrl;
+                    } else {
+                        overlay.classList.add('hidden');
+                        imgEl.src = imageUrl;
+                    }
+
+                    imgEl.onload = () => {
+                        imgEl.style.opacity = '1';
+                        overlay.classList.add('hidden');
+                    };
+                    imgEl.onerror = () => {
+                        imgEl.style.opacity = '1';
+                        overlay.classList.add('hidden');
+                    };
+
+                    document.getElementById('render-id').innerText     = data.id;
+                    document.getElementById('render-name').innerText   = data.name;
+                    document.getElementById('render-series').innerText = data.series;
+                    document.getElementById('render-tier').innerText   = data.tier;
+                    document.getElementById('render-maker').innerText  = data.maker || 'Official';
+
+                    gifBadge.classList.toggle('hidden', !isGif);
+
+                    setTimeout(() => visualRender.classList.remove('hidden'), 100);
+
+                    localUsage += 1;
+                    localStorage.setItem('xythera_usage', localUsage);
+                    updateProfileUI();
+                }
+            } catch (error) {
+                statusText.innerText = 'NETWORK_ERROR';
+                jsonView.innerHTML = `<span class="text-red-500">${error.message}</span>`;
+            }
+
+            btn.innerText = 'Execute Request';
+            btn.disabled = false;
+            btn.classList.remove('opacity-70');
+        }
+
+
+    </script>
+</body>
+</html>

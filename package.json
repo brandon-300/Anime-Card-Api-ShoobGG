@@ -1,0 +1,21 @@
+{
+  "name": "anime-card-api-shoobgg",
+  "version": "1.0.0",
+  "description": "Anime Card API & Scraper for Shoob.gg cards with search, image proxying, and offline database",
+  "author": "Romeo Calyx",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RomeoCalyx/Anime-Card-Api-ShoobGG.git"
+  },
+  "dependencies": {
+    "axios": "^1.6.8",
+    "cheerio": "^1.0.0-rc.12",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "https-proxy-agent": "^7.0.4"
+  }
+}
