@@ -204,7 +204,6 @@ async function fetchFollowingRedirects(startUrl, agent = null, maxHops = 6) {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
                 'Accept': 'image/webp,image/gif,image/apng,image/*,video/*,*/*;q=0.8',
                 'Referer': 'https://shoob.gg/',
-                'Cookie': 'connect.sid=s%3Apm6ZFx6oKbML_30A4gGvYjPpZgpqhA4d.89jKa4TI5fk%2BQFicuG3O2TaHz%2Fg8Y8d1mOLv%2FGMEe74'
             }
         };
 
